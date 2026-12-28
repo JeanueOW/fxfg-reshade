@@ -1,0 +1,15 @@
+# Build and test output
+/build/
+/.deps/
+/sandbox/
+/out/
+/dist/
+*.obj
+*.pdb
+*.ilk
+*.user
+.vs/
+.cache/
+__pycache__/
+*.pyc
+compile_commands.json
