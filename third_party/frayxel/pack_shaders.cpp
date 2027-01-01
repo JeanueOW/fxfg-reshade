@@ -16,7 +16,7 @@ void emit(std::ostream& out, const std::string& id, const void* data, size_t len
 } // namespace
 
 int wmain(int argc, wchar_t** argv) try {
-    if (argc != 5) return 2;
+    if (argc != 6) return 2;
     std::ostringstream out;
     out << "namespace fxshader {\n";
     for (int i = 1; i <= 2; ++i) {
@@ -28,11 +28,17 @@ int wmain(int argc, wchar_t** argv) try {
 #ifdef FX_AUTO_PAN
         source.insert(0, "#define FX_PAN_SUPPORT 5u\n");
 #endif
+#ifdef FX_PACK_RANKED_FLOW
+        source.insert(0, "#define FX_RANKED_FLOW 1\n");
+#endif
         for (int j = 0; j < fxshader::Count; ++j) {
             auto code = fxshader::compile(source, static_cast<fxshader::Pass>(j), true);
             emit(out, prefix + std::to_string(j), code->GetBufferPointer(), code->GetBufferSize());
         }
         // Only the passes which consume image colors need HDR variants.
+#ifdef FX_PACK_HDR_EDGES
+        source.insert(0, "#define FX_HDR_EDGES 1\n");
+#endif
         bool hdr[fxshader::Count]{};
         for (auto pass : {fxshader::Luma, fxshader::HalfLuma, fxshader::DetectCut, fxshader::Flow,
                           fxshader::Timed, fxshader::SingleTime, fxshader::HalfFlow,
@@ -60,10 +66,24 @@ int wmain(int argc, wchar_t** argv) try {
     auto half = fxshader::compile("#define FX_HALF_FLOW 1\n" + source, fxshader::Luma, true);
     out << "#define FX_EMBED_COMPACT_HALF 1\n";
     emit(out, "compactHalfLuma", half->GetBufferPointer(), half->GetBufferSize());
+    const auto lines = fxshader::readSource(argv[4]);
+    for (auto entry : {"lineProfiles", "lineConsensus", "correctLines"}) {
+        auto code = fxshader::compileEntry(lines, {entry, {}}, D3DCompile);
+        emit(out, entry, code->GetBufferPointer(), code->GetBufferSize());
+    }
+#ifdef FX_PACK_RANKED_FLOW
+    out << "#define FX_EMBED_RANKED_FLOW 1\n";
+    const auto folder = std::filesystem::path(argv[1]).parent_path() / "ranked_flow";
+    for (std::string pass : {"search", "rank", "confidence", "smooth"}) {
+        auto shader = fxshader::readSource(folder / (pass + ".hlsl"));
+        auto code = fxshader::compileEntry(shader, {"main", {}}, D3DCompile);
+        emit(out, "ranked_" + pass, code->GetBufferPointer(), code->GetBufferSize());
+    }
+#endif
     out << "}\n";
     std::ofstream file;
     file.exceptions(std::ios::failbit | std::ios::badbit);
-    file.open(std::filesystem::path(argv[4]), std::ios::binary);
+    file.open(std::filesystem::path(argv[5]), std::ios::binary);
     file << out.str();
     file.close();
     return 0;

@@ -1,15 +1,16 @@
 # FXFG for ReShade
 
-[English](README.md) · [下载 v0.1.0](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.1.0/fxfg-reshade-0.1.0.zip) · [安装](#安装) · [设置](#设置) · [从源码构建](#从源码构建)
+[English](README.md) · [下载 v0.2.0](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.2.0/fxfg-reshade-0.2.0.zip) · [安装](#安装) · [设置](#设置) · [从源码构建](#从源码构建)
 
 **FXFG for ReShade** 是一款参考 [lsfg-reshade](https://github.com/JeanueOW/lsfg-reshade) 架构打造的 ReShade 插件，将开源实时插帧引擎 [Frayxel Frame Generation（FXFG，帧跃）](https://github.com/shiquc/Frayxel-Frame-Generation) 直接集成到游戏进程内运行，实现低延迟的帧生成、窗口接管呈现与内容时钟帧节奏控制。
 
-插件已将 Frayxel v0.9.1 的 D3D11 双向光流引擎及编译后的计算着色器静态内嵌进 `fxfg.addon64` / `fxfg.addon32`，**无需额外放置任何外部 DLL 或启动独立客户端，开箱即用**。
+插件已将 Frayxel v0.9.2 的 D3D11 双向光流引擎及编译后的计算着色器静态内嵌进 `fxfg.addon64` / `fxfg.addon32`，**无需额外放置任何外部 DLL 或启动独立客户端，开箱即用**。
 
 ## 功能特性
 
-- **内置 Frayxel v0.9.1 引擎**：采用 Frayxel 最新的复用光流与按需合成接口（`fxSubmitFlowD3D11` / `fxSubmitComposeD3D11`），每对原帧仅计算一次双向光流，按需生成任意时刻的中间帧。
+- **内置 Frayxel v0.9.2 引擎**：采用 Frayxel 最新的复用光流与按需合成接口（`fxSubmitFlowD3D11` / `fxSubmitComposeD3D11`），每对原帧仅计算一次双向光流，按需生成任意时刻的中间帧。
 - **三档合成质量**：支持 **标准**（全分辨率光流，最高运动细节）、**平衡**（全分辨率光流 + 紧凑 SDR 亮度，降低显存读写）、**性能**（半分辨率光流 + 原尺寸输出，更省显卡）。内置自动转场检测、遮挡边缘优化、彩色 HUD 保护及快速横移宽范围搜索。
+- **v0.9.2 运动改进**：标准档和平衡档会对运动候选排序，校正栏杆、栅栏等重复线条的误匹配，固定 HUD 笔画和画面边缘的保护也从 SDR 扩展到 HDR。三档都会平滑局部光流。
 - **灵活的帧节奏控制**：支持 `1–20` 倍固定倍率（含小数，推荐 `2–6` 倍）以及自适应目标帧率（支持自定义或自动跟随显示器刷新率），具备延迟自动回收能力。
 - **全图形 API 兼容**：支持 Direct3D 9 / 10 / 11 / 12、OpenGL 与 Vulkan，同时提供 64 位（`fxfg.addon64`）和 32 位（`fxfg.addon32`）版本。
 - **原生 SDR / HDR10（PQ）/ scRGB**：真实帧逐位原样输出不改像素；生成帧由 Frayxel 直接在原生 SDR、HDR10 PQ 或 scRGB 空间合成，无需额外的 PQ 编解码往返转换。
@@ -60,5 +61,5 @@ ctest --test-dir build/x64-release --output-on-failure
 ## 致谢与声明
 
 - 进程内截帧钩子、窗口接管 / 叠加层呈现与帧节奏架构参考自 [lsfg-reshade](https://github.com/JeanueOW/lsfg-reshade)。
-- 帧生成核心采用 [Frayxel Frame Generation](https://github.com/shiquc/Frayxel-Frame-Generation)（MIT 许可证，Copyright (c) 2026 shiquc）。
+- 帧生成核心采用 [Frayxel Frame Generation](https://github.com/shiquc/Frayxel-Frame-Generation)（MIT 许可证，Copyright (c) 2026 shiquc），其中部分运动改进由 lrylnx 贡献。
 - 第三方组件：[ReShade](https://github.com/crosire/reshade)、[MinHook](https://github.com/TsudaKageyu/minhook)、[Dear ImGui](https://github.com/ocornut/imgui)、[Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) 与 [Vulkan-Utility-Libraries](https://github.com/KhronosGroup/Vulkan-Utility-Libraries)。

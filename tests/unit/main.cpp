@@ -1,6 +1,7 @@
 #include "../support.hpp"
 #include <core/color.hpp>
 #include <core/timer.hpp>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <random>
@@ -79,12 +80,70 @@ void generator_contracts(Device& gpu) {
         require(gen->generate(0.5f, out.uav.Get(), &timer));
         require(gen->generate(0.75f, out.uav.Get(), &timer));
         timer.end();
+        // The debug layer objects to reusing queries nobody has read.
+        gpu.context->Flush();
+        for (GpuTimes times; timer.poll(times).hr == S_FALSE;) SwitchToThread();
 
         gen->reset();
         expect(!gen->ready(), "Generator stayed ready after reset");
         expect(gen->generate(0.5f, out.uav.Get()).hr == E_PENDING, "Generated after reset");
         gpu.audit();
     }
+}
+
+struct MidpointError {
+    double image, edge; // mean HDR10 code values, edge covers the last 16 columns
+};
+// Interpolates a gray HDR10 scene between offsets 0 and 2 * shift.
+template <class Scene>
+MidpointError midpoint_error(Device& gpu, unsigned w, unsigned h, double shift, Scene scene) {
+    constexpr DXGI_FORMAT fmt = DXGI_FORMAT_R10G10B10A2_UNORM;
+    Surface input(gpu, w, h, fmt), output(gpu, w, h, fmt, D3D11_BIND_UNORDERED_ACCESS), staging(gpu, w, h, fmt, 0);
+    std::vector<unsigned> pixels(w * h), actual(w * h);
+    auto draw = [&](double offset) {
+        for (unsigned i = 0; i < w * h; ++i)
+            pixels[i] = 0xc0000000u | (280 + 2 * unsigned(scene(i % w, i / w, offset))) * 0x100401u;
+    };
+    std::unique_ptr<FrameGenerator> gen;
+    require(FrameGenerator::create(gpu.context.Get(), {w, h, fmt, fmt, ColorEncoding::Hdr10Pq}, gen));
+    for (double offset : {0., 2 * shift}) {
+        draw(offset);
+        gpu.context->UpdateSubresource(input.texture.Get(), 0, nullptr, pixels.data(), w * 4, 0);
+        require(gen->push_frame(input.srv.Get()));
+    }
+    require(gen->generate(0.5f, output.uav.Get()));
+    staging.read(gpu, output, actual.data(), w * 4, h);
+    draw(shift);
+    double image = 0, edge = 0;
+    for (unsigned i = 0; i < w * h; ++i) {
+        const double error = std::abs(int(actual[i] & 1023) - int(pixels[i] & 1023));
+        image += error;
+        if (i % w >= w - 16) edge += error;
+    }
+    return {image / (w * h), edge / (16 * h)};
+}
+
+// Frayxel also builds without these refinements and then returns the older,
+// less accurate images. Every limit sits halfway between the errors with and without.
+void refinements(Device& gpu) {
+    // New content enters at the right, where edge protection matters most.
+    const auto pan = midpoint_error(gpu, 960, 540, 19, [](unsigned x, unsigned y, double offset) {
+        if (x % 41 < 2 && y % 57 < 31) return 197u; // fixed marks
+        const unsigned u = x + unsigned(offset);
+        return ((u / 9 * 37 + y / 13 * 51) ^ (u / 37 * 65)) & 255;
+    });
+    // Uneven spacing and contrast tell the true motion from a match to the next rail.
+    const auto rails = midpoint_error(gpu, 640, 360, 3.75, [](unsigned x, unsigned y, double offset) {
+        const double u = x + .012 * y - offset, k = std::round(u / 8);
+        const double d = std::abs(u - 8 * k - .88 * std::sin(1.78 * k));
+        return 38 + std::clamp(1.46 - d, 0., 1.) * (117 + 50 * std::cos(2.3 * k) + 15 * std::sin(.03 * y));
+    });
+    std::cout << std::format("Midpoint error: pan {:.1f}, edge {:.1f}, rails {:.1f}\n", pan.image, pan.edge,
+                             rails.image);
+    expect(pan.image < 58, "Ranked flow inactive");
+    expect(pan.edge < 110, "HDR edge protection inactive");
+    expect(rails.image < 14, "Rail correction inactive");
+    gpu.audit();
 }
 } // namespace
 
@@ -99,6 +158,7 @@ int wmain(int argc, wchar_t** argv) try {
     Device gpu(debug);
     color_pass(gpu);
     generator_contracts(gpu);
+    refinements(gpu);
     std::cout << "Core tests passed\n";
     return 0;
 } catch (const std::exception& e) {

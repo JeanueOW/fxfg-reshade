@@ -30,7 +30,7 @@ class GpuTimer;
 class FrameGenerator {
 public:
     virtual ~FrameGenerator() = default;
-    static constexpr const char* backend_version() noexcept { return "0.9.1"; }
+    static constexpr const char* backend_version() noexcept { return "0.9.2"; }
     // Build on a worker with a multithreaded device. Call activate once on
     // the engine thread before push/reset. create combines both steps.
     static Status build(ID3D11Device* device, const GeneratorDesc& desc,

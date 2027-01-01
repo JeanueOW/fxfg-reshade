@@ -1,0 +1,3 @@
+# Same rule as upstream. The packer embeds midpoint.hlsl byte for byte, so CRLF
+# would change the shader bundle.
+* text=auto eol=lf

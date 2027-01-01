@@ -5,7 +5,11 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/midpoint-performance.hlsl"
 
 add_executable(frayxel_pack_shaders pack_shaders.cpp shader_variants.h)
 target_compile_features(frayxel_pack_shaders PRIVATE cxx_std_17)
-target_compile_definitions(frayxel_pack_shaders PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN FX_AUTO_PAN)
+# Upstream enables ranked flow, rail correction (FX_LINE_FLOW below) and HDR edge
+# protection by default. Without its definition each one silently falls back to
+# the older result, which core_tests checks for.
+target_compile_definitions(frayxel_pack_shaders PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN
+    FX_AUTO_PAN FX_PACK_RANKED_FLOW FX_PACK_HDR_EDGES)
 target_link_libraries(frayxel_pack_shaders PRIVATE d3dcompiler)
 if(MSVC)
     target_compile_options(frayxel_pack_shaders PRIVATE /W4 /utf-8)
@@ -17,8 +21,11 @@ add_custom_command(OUTPUT "${shader_bundle}"
         "${CMAKE_CURRENT_SOURCE_DIR}/midpoint.hlsl"
         "${CMAKE_CURRENT_BINARY_DIR}/midpoint-performance.hlsl"
         "${CMAKE_CURRENT_SOURCE_DIR}/balanced.hlsl"
+        "${CMAKE_CURRENT_SOURCE_DIR}/line_flow.hlsl"
         "${shader_bundle}"
-    DEPENDS frayxel_pack_shaders shader_variants.h midpoint.hlsl balanced.hlsl
+    # The packer finds ranked_flow next to midpoint.hlsl.
+    DEPENDS frayxel_pack_shaders shader_variants.h midpoint.hlsl balanced.hlsl line_flow.hlsl
+        ranked_flow/search.hlsl ranked_flow/rank.hlsl ranked_flow/confidence.hlsl ranked_flow/smooth.hlsl
         "${CMAKE_CURRENT_BINARY_DIR}/midpoint-performance.hlsl"
     VERBATIM)
 
@@ -28,7 +35,7 @@ add_library(frayxel_d3d11 STATIC
     "${shader_bundle}")
 target_compile_features(frayxel_d3d11 PRIVATE cxx_std_17)
 target_compile_definitions(frayxel_d3d11 PUBLIC FRAYXEL_STATIC
-    PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN FX_EMBED_SHADERS FX_AUTO_PAN FX_OPTIONAL_COMPILER)
+    PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN FX_EMBED_SHADERS FX_AUTO_PAN FX_LINE_FLOW FX_OPTIONAL_COMPILER)
 target_include_directories(frayxel_d3d11
     SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
     PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
