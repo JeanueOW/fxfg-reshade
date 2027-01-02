@@ -79,7 +79,7 @@ Assert-Addon $x86 0x014c "$version.0"
 
 $frayxelLicense = [IO.File]::ReadAllText("$root/third_party/frayxel/LICENSE").Trim()
 $notices = @(
-    Get-Notice 'Frayxel Frame Generation' 'v0.9.2 / 668cb01e155c078818131656bed2bd4317549e76' 'shiquc/Frayxel-Frame-Generation' 'Real-time GPU bidirectional optical-flow frame generation engine.' $frayxelLicense
+    Get-Notice 'Frayxel Frame Generation' 'v0.9.2 / 8d2c3e902c70c5d58222467d5764808ca326c264' 'shiquc/Frayxel-Frame-Generation' 'Real-time GPU bidirectional optical-flow frame generation engine.' $frayxelLicense
     Get-DependencyNotice minhook 'MinHook' 'Intercept graphics API calls.'
     Get-DependencyNotice imgui 'Dear ImGui' 'Draw the settings panel.'
     Get-DependencyNotice reshade_sdk 'ReShade headers' 'Register the add-on and access runtime services.' 'LICENSE.md'

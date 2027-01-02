@@ -1,6 +1,6 @@
 # FXFG for ReShade
 
-[简体中文](README.zh-CN.md) · [Download v0.2.0](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.2.0/fxfg-reshade-0.2.0.zip) · [Installation](#installation) · [Settings](#settings) · [Building](#building)
+[简体中文](README.zh-CN.md) · [Download v0.2.1](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.2.1/fxfg-reshade-0.2.1.zip) · [Installation](#installation) · [Settings](#settings) · [Building](#building)
 
 **FXFG for ReShade** is a low-latency ReShade add-on that runs [Frayxel Frame Generation (FXFG)](https://github.com/shiquc/Frayxel-Frame-Generation) directly inside the game process, modeled after the in-process capture, takeover presentation, and frame pacing architecture of [lsfg-reshade](https://github.com/JeanueOW/lsfg-reshade).
 

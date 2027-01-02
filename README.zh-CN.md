@@ -1,6 +1,6 @@
 # FXFG for ReShade
 
-[English](README.md) · [下载 v0.2.0](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.2.0/fxfg-reshade-0.2.0.zip) · [安装](#安装) · [设置](#设置) · [从源码构建](#从源码构建)
+[English](README.md) · [下载 v0.2.1](https://github.com/JeanueOW/fxfg-reshade/releases/download/v0.2.1/fxfg-reshade-0.2.1.zip) · [安装](#安装) · [设置](#设置) · [从源码构建](#从源码构建)
 
 **FXFG for ReShade** 是一款参考 [lsfg-reshade](https://github.com/JeanueOW/lsfg-reshade) 架构打造的 ReShade 插件，将开源实时插帧引擎 [Frayxel Frame Generation（FXFG，帧跃）](https://github.com/shiquc/Frayxel-Frame-Generation) 直接集成到游戏进程内运行，实现低延迟的帧生成、窗口接管呈现与内容时钟帧节奏控制。
 

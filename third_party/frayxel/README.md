@@ -2,7 +2,7 @@
 
 - Upstream: https://github.com/shiquc/Frayxel-Frame-Generation
 - Version: 0.9.2 (source release, upstream has no Windows package for it yet)
-- Commit: `668cb01e155c078818131656bed2bd4317549e76`
+- Commit: `8d2c3e902c70c5d58222467d5764808ca326c264`
 - License: MIT (see [LICENSE](LICENSE))
 
 ## Local modifications
